@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task 04 — Empty Chute</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Share Tech Mono',monospace;background:#0a0e1a;color:#c8f0d0;min-height:100vh;padding:2rem 1rem;display:flex;align-items:center;justify-content:center;}
+.container{max-width:560px;width:100%;background:#0d1520;border:1px solid #2a4a3a;border-radius:12px;padding:2rem;}
+.task-num{font-size:.65rem;color:#3a5a4a;letter-spacing:2px;margin-bottom:.4rem;}
+.task-title{font-family:'Orbitron',monospace;color:#e8ff6b;font-size:1rem;margin-bottom:.2rem;letter-spacing:2px;}
+.task-room{font-size:.65rem;color:#3a5a4a;letter-spacing:2px;margin-bottom:1rem;}
+.task-desc{font-size:.75rem;color:#8ab09a;line-height:1.7;margin-bottom:1.4rem;}
+.game-frame{border:1px solid #1a3a2a;border-radius:8px;background:#060d14;padding:1rem;font-size:.75rem;}
+.result-banner{display:none;margin-top:.8rem;padding:.6rem 1rem;border-radius:6px;font-family:'Orbitron',monospace;font-size:.75rem;text-align:center;letter-spacing:1px;}
+.result-banner.win{background:#0a2a1a;color:#2ecc71;border:1px solid #0a4a2a;display:block;}
+.result-banner.lose{background:#2a0a0a;color:#e74c3c;border:1px solid #4a1a1a;display:block;}
+.restart-btn{display:block;width:100%;margin-top:1rem;padding:.7rem;background:#1a3a2a;color:#2ecc71;border:1px solid #2ecc71;border-radius:6px;font-family:'Orbitron',monospace;font-size:.7rem;font-weight:700;letter-spacing:2px;cursor:pointer;text-align:center;}
+.restart-btn:hover{background:#2ecc71;color:#0a0e1a;}
+.wires-wrap{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;}
+.wire-col{display:flex;flex-direction:column;gap:.5rem;}
+.wire-plug{padding:.35rem .7rem;border-radius:4px;cursor:pointer;font-size:.7rem;border:2px solid #1a3a2a;letter-spacing:1px;user-select:none;transition:all .15s;background:#0a1520;color:#c8f0d0;}
+.wire-plug.selected{outline:2px solid #e8ff6b;outline-offset:2px;border-color:#e8ff6b;color:#e8ff6b;}
+.wire-plug.matched{opacity:.45;cursor:default;}
+.wires-svg{flex:1;min-width:60px;}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="task-num">TASK 04 · EASY</div>
+  <div class="task-title">🗑 Empty Chute</div>
+  <div class="task-room">STORAGE — Hallway B · Chute 4</div>
+  <div class="task-desc">Match each piece of space debris to the correct disposal bin. Click a LEFT item then the correct RIGHT bin. Complete all 6 matches.</div>
+  <div class="game-frame" id="gameFrame"></div>
+  <div class="result-banner" id="resultBanner"></div>
+  <button class="restart-btn" id="restartBtn" style="display:none" onclick="start()">↺ RESTART TASK</button>
+</div>
+<script>
+const LEFT =['METAL','BIO','PLASMA','CARBON','GLASS','HAZMAT'];
+const RIGHT=['HAZMAT','PLASMA','CARBON','METAL','GLASS','BIO'];
+function taskComplete(){
+  document.getElementById('resultBanner').className='result-banner win';
+  document.getElementById('resultBanner').textContent='✔ TASK COMPLETE — GOOD WORK, CREWMATE';
+  document.getElementById('restartBtn').style.display='block';
+}
+function taskFailed(msg){
+  document.getElementById('resultBanner').className='result-banner lose';
+  document.getElementById('resultBanner').textContent='✘ '+(msg||'TASK FAILED — TRY AGAIN');
+}
+function start(){
+  document.getElementById('resultBanner').className='result-banner';
+  document.getElementById('resultBanner').textContent='';
+  document.getElementById('restartBtn').style.display='none';
+  const frame=document.getElementById('gameFrame');
+  const rightOrder=[...Array(6).keys()];
+  for(let i=rightOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rightOrder[i],rightOrder[j]]=[rightOrder[j],rightOrder[i]];}
+  frame.innerHTML=`<div style="font-size:.65rem;color:#3a5a4a;letter-spacing:1px;margin-bottom:.8rem;">SELECT a left item, then SELECT the matching right bin</div>
+    <div class="wires-wrap">
+      <div class="wire-col" id="leftCol"></div>
+      <svg class="wires-svg" id="wiresSvg" style="height:210px;" viewBox="0 0 60 210" preserveAspectRatio="none"><defs></defs></svg>
+      <div class="wire-col" id="rightCol"></div>
+    </div>`;
+  const matched={};let selectedLeft=null;
+  const leftCol=document.getElementById('leftCol');
+  const rightCol=document.getElementById('rightCol');
+  const svg=document.getElementById('wiresSvg');
+  for(let i=0;i<6;i++){
+    const p=document.createElement('div');p.className='wire-plug';p.textContent=LEFT[i];p.dataset.idx=i;
+    p.onclick=function(){if(this.classList.contains('matched'))return;document.querySelectorAll('#leftCol .wire-plug').forEach(x=>x.classList.remove('selected'));this.classList.add('selected');selectedLeft=i;};
+    leftCol.appendChild(p);
+  }
+  for(let i=0;i<6;i++){
+    const origIdx=rightOrder[i];
+    const p=document.createElement('div');p.className='wire-plug';p.textContent=RIGHT[origIdx];p.dataset.orig=origIdx;p.dataset.pos=i;
+    p.onclick=function(){
+      if(this.classList.contains('matched'))return;if(selectedLeft===null)return;
+      const orig=parseInt(this.dataset.orig);
+      // LEFT[selectedLeft] should match RIGHT[selectedLeft] (same index = matching pair)
+      if(orig===selectedLeft){
+        matched[selectedLeft]=orig;this.classList.add('matched');
+        document.querySelectorAll('#leftCol .wire-plug')[selectedLeft].classList.add('matched');
+        document.querySelectorAll('#leftCol .wire-plug')[selectedLeft].classList.remove('selected');
+        drawWire(selectedLeft,parseInt(this.dataset.pos));
+        selectedLeft=null;
+        if(Object.keys(matched).length===6)setTimeout(taskComplete,400);
+      } else {
+        taskFailed('Wrong bin! Try again.');
+        Object.keys(matched).forEach(k=>document.querySelectorAll('#leftCol .wire-plug')[k].classList.remove('matched'));
+        document.querySelectorAll('#rightCol .wire-plug').forEach(x=>x.classList.remove('matched'));
+        Object.keys(matched).forEach(k=>delete matched[k]);
+        svg.innerHTML='<defs></defs>';
+        document.querySelectorAll('#leftCol .wire-plug').forEach(x=>x.classList.remove('selected'));
+        selectedLeft=null;
+        setTimeout(()=>{document.getElementById('resultBanner').className='result-banner';},1500);
+      }
+    };
+    rightCol.appendChild(p);
+  }
+  function drawWire(li,rp){
+    const lh=22,gap=11,sy=li*(lh+gap)+lh/2,ey=rp*(lh+gap)+lh/2;
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',`M 0 ${sy} C 30 ${sy} 30 ${ey} 60 ${ey}`);
+    path.setAttribute('stroke','#f39c12');path.setAttribute('stroke-width','2.5');path.setAttribute('fill','none');
+    svg.appendChild(path);
+  }
+}
+start();
+</script>
+</body>
+</html>
